@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login & Signup</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .modal {
+      background-color: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1000;
+    }
+  </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+
+  <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md space-y-8">
+    <div class="text-center">
+      <h1 class="text-4xl font-extrabold text-gray-900">Welcome</h1>
+      <p class="mt-2 text-sm text-gray-600">Sign in or create a new account to continue</p>
+    </div>
+
+    <!-- Login Form -->
+    <div id="login-section">
+      <h2 class="text-2xl font-bold text-gray-800 text-center mb-4">Login</h2>
+      <form class="space-y-6" onsubmit="handleLogin(event)">
+        <div>
+          <label for="login-username" class="sr-only">Username</label>
+          <input id="login-username" name="username" type="text" required class="appearance-none relative block w-full px-4 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Username">
+        </div>
+        <div>
+          <label for="login-password" class="sr-only">Password</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required class="appearance-none relative block w-full px-4 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Password">
+        </div>
+        <button type="submit" class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-300">
+          Sign in
+        </button>
+      </form>
+      <div class="mt-4 text-center">
+        <p class="text-sm text-gray-600">
+          Don't have an account? <a href="#" onclick="toggleForm('signup')" class="font-medium text-indigo-600 hover:text-indigo-500">Sign up here</a>.
+        </p>
+        <p class="mt-2 text-sm text-gray-600">
+          Can't log in? <a href="#" onclick="showSupportModal()" class="font-medium text-red-600 hover:text-red-500">Support Us</a>.
+        </p>
+      </div>
+    </div>
+
+    <!-- Signup Form -->
+    <div id="signup-section" class="hidden">
+      <h2 class="text-2xl font-bold text-gray-800 text-center mb-4">Signup</h2>
+      <form class="space-y-6" onsubmit="handleSignup(event)">
+        <div>
+          <label for="signup-name" class="sr-only">Full Name</label>
+          <input id="signup-name" name="name" type="text" required class="appearance-none relative block w-full px-4 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Full Name">
+        </div>
+        <div>
+          <label for="signup-email" class="sr-only">Email Address</label>
+          <input id="signup-email" name="email" type="email" required class="appearance-none relative block w-full px-4 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Email Address">
+        </div>
+        <div>
+          <label for="signup-username" class="sr-only">Username</label>
+          <input id="signup-username" name="username" type="text" required class="appearance-none relative block w-full px-4 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Username">
+        </div>
+        <div>
+          <label for="signup-password" class="sr-only">Password</label>
+          <input id="signup-password" name="password" type="password" required class="appearance-none relative block w-full px-4 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Password">
+        </div>
+        <button type="submit" class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition duration-300">
+          Sign up
+        </button>
+      </form>
+      <div class="mt-4 text-center">
+        <p class="text-sm text-gray-600">
+          Already have an account? <a href="#" onclick="toggleForm('login')" class="font-medium text-green-600 hover:text-green-500">Sign in here</a>.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div id="message-box" class="fixed bottom-4 right-4 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg hidden">
+    <span id="message-text"></span>
+  </div>
+
+  <!-- Support Modal -->
+  <div id="support-modal" class="modal hidden">
+    <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-md mx-4">
+      <h3 class="text-2xl font-bold text-gray-800 text-center mb-4">Support Request</h3>
+      <p class="text-sm text-gray-600 text-center mb-6">Enter your details to request a password reset.</p>
+      <form id="support-form" onsubmit="requestResetPassword(event)" class="space-y-4">
+        <div>
+          <label for="support-name" class="sr-only">Full Name</label>
+          <input id="support-name" name="name" type="text" required class="appearance-none relative block w-full px-4 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Full Name">
+        </div>
+        <div>
+          <label for="support-username" class="sr-only">Username</label>
+          <input id="support-username" name="username" type="text" required class="appearance-none relative block w-full px-4 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Username">
+        </div>
+        <div>
+          <label for="support-email" class="sr-only">Email Address</label>
+          <input id="support-email" name="email" type="email" required class="appearance-none relative block w-full px-4 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" placeholder="Email Address">
+        </div>
+        <button type="submit" class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition duration-300">
+          Request Password Reset
+        </button>
+        <button type="button" onclick="hideSupportModal()" class="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-gray-700 bg-gray-200 hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400 transition duration-300 mt-2">
+          Cancel
+        </button>
+      </form>
+    </div>
+  </div>
+
+
+  <script>
+    const messageBox = document.getElementById('message-box');
+    const messageText = document.getElementById('message-text');
+
+    function showMessage(message, duration = 3000) {
+      messageText.textContent = message;
+      messageBox.classList.remove('hidden');
+      setTimeout(() => {
+        messageBox.classList.add('hidden');
+      }, duration);
+    }
+
+    function toggleForm(form) {
+      document.getElementById('login-section').classList.add('hidden');
+      document.getElementById('signup-section').classList.add('hidden');
+      document.getElementById(`${form}-section`).classList.remove('hidden');
+      hideSupportModal(); // Ensure support modal is hidden when switching forms
+    }
+
+    function showSupportModal() {
+      document.getElementById('support-modal').classList.remove('hidden');
+      document.getElementById('support-form').reset();
+    }
+
+    function hideSupportModal() {
+      document.getElementById('support-modal').classList.add('hidden');
+    }
+
+    async function handleLogin(event) {
+      event.preventDefault();
+      const username = document.getElementById('login-username').value;
+      const password = document.getElementById('login-password').value;
+
+      try {
+        const res = await fetch('http://localhost:5000/api/login', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        
+        if (res.ok && data.status === 'success') {
+          showMessage('Login successful!', 2000);
+          localStorage.setItem('userRole', data.role);
+          setTimeout(() => {
+            window.location.replace(data.redirect);
+          }, 1000);
+        } else {
+          showMessage(data.message || 'Invalid credentials');
+        }
+      } catch (error) {
+        showMessage('An error occurred. Please try again later.');
+        console.error('Login error:', error);
+      }
+    }
+
+    async function handleSignup(event) {
+      event.preventDefault();
+      const name = document.getElementById('signup-name').value;
+      const email = document.getElementById('signup-email').value;
+      const username = document.getElementById('signup-username').value;
+      const password = document.getElementById('signup-password').value;
+
+      try {
+        const res = await fetch('http://localhost:5000/api/signup', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ name, email, username, password })
+        });
+        const data = await res.json();
+
+        if (res.ok && data.status === 'success') {
+          showMessage('Signup successful! You can now log in.', 3000);
+          toggleForm('login');
+        } else {
+          showMessage(data.message || 'Signup failed. Please try again.');
+        }
+      } catch (error) {
+        showMessage('An error occurred. Please try again later.');
+        console.error('Signup error:', error);
+      }
+    }
+
+    async function requestResetPassword(event) {
+      event.preventDefault();
+      const name = document.getElementById('support-name').value;
+      const username = document.getElementById('support-username').value;
+      const email = document.getElementById('support-email').value;
+
+      try {
+        const res = await fetch('http://localhost:5000/api/support_request', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ name, username, email })
+        });
+        const data = await res.json();
+
+        if (res.ok && data.status === 'success') {
+          showMessage(data.message, 5000); // Show success message
+          hideSupportModal(); // Hide modal
+          document.getElementById('support-form').reset(); // Clear form
+        } else {
+          showMessage(data.message || 'Failed to submit request. Please check your details.');
+        }
+      } catch (error) {
+        showMessage('An error occurred while submitting your request. Please try again later.');
+        console.error('Support request error:', error);
+      }
+    }
+  </script>
+</body>
+</html>

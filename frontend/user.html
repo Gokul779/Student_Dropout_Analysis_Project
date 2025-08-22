@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .container {
+      max-width: 1000px;
+    }
+    .dropdown-content {
+      display: none; /* Controlled by JS now */
+      position: absolute;
+      background-color: #f9f9f9;
+      min-width: 160px;
+      box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+      z-index: 1;
+      border-radius: 0.5rem; /* rounded-lg */
+      overflow: hidden; /* Ensure rounded corners apply to content */
+      opacity: 0; /* Start invisible for transition */
+      visibility: hidden; /* Hide from screen readers and interaction */
+      transition: opacity 0.3s ease, visibility 0.3s ease; /* Smooth transition */
+    }
+    .dropdown-content.show {
+      opacity: 1;
+      visibility: visible;
+    }
+    .dropdown-content button {
+      color: black;
+      padding: 12px 16px;
+      text-decoration: none;
+      display: block;
+      width: 100%;
+      text-align: left;
+      background-color: white; /* Ensure buttons have white background */
+    }
+    .dropdown-content button:hover {
+      background-color: #f1f1f1;
+    }
+  </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+  <nav class="bg-white shadow-lg p-4">
+    <div class="container mx-auto flex justify-between items-center">
+      <h1 class="text-2xl font-bold text-indigo-600">Smart Education Analytics</h1>
+      <button onclick="logout()" class="bg-red-500 hover:bg-red-600 text-white py-2 px-4 rounded-lg shadow-md transition duration-300">Logout</button>
+    </div>
+  </nav>
+
+  <main class="container mx-auto mt-8 p-4">
+    <h2 class="text-3xl font-semibold mb-6">Student Dropout Analysis Dashboard</h2>
+
+    <!-- Navigation Box -->
+    <div class="bg-white rounded-2xl shadow-lg p-4 mb-8 flex justify-around space-x-4">
+      <button onclick="showSection('analytics')" class="flex-1 py-2 px-4 rounded-lg text-center font-medium transition duration-300 bg-indigo-500 text-white hover:bg-indigo-600" id="nav-analytics">Analytics</button>
+      <button onclick="showSection('contact')" class="flex-1 py-2 px-4 rounded-lg text-center font-medium transition duration-300 bg-gray-200 text-gray-800 hover:bg-gray-300" id="nav-contact">Contact Us</button>
+    </div>
+
+    <!-- Analytics Section -->
+    <div id="analytics-section" class="bg-white rounded-2xl shadow-lg p-6 mb-8">
+      <h3 class="text-xl font-medium mb-4">View Analytics</h3>
+      <div class="flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-4">
+        <label for="filter" class="text-gray-600">Group by:</label>
+        <select id="filter" class="flex-grow border border-gray-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="Year_wise">Year</option>
+          <option value="State_UT">State/UT</option>
+        </select>
+
+        <label for="value_col" class="text-gray-600">Show Dropout Rate For:</label>
+        <select id="value_col" class="flex-grow border border-gray-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="Primary_1_to_5_Total">Primary Total</option>
+          <option value="Primary_1_to_5_Girls">Primary Girls</option>
+          <option value="Primary_1_to_5_Boys">Primary Boys</option>
+          <option value="Upper_Primary_6_8_Total">Upper Primary Total</option>
+          <option value="Upper_Primary_6_8_Girls">Upper Primary Girls</option>
+          <option value="Upper_Primary_6_8_Boys">Upper Primary Boys</option>
+          <option value="Secondary_9_10_Total">Secondary Total</option>
+          <option value="Secondary_9_10_Girls">Secondary Girls</option>
+          <option value="Secondary_9_10_Boys">Secondary Boys</option>
+        </select>
+
+        <button onclick="loadChart()" class="bg-indigo-500 hover:bg-indigo-600 text-white py-2 px-6 rounded-lg shadow-md transition duration-300">Show Chart</button>
+        
+        <!-- Dropdown for Download Options -->
+        <div class="relative inline-block text-left dropdown">
+          <button onclick="toggleDropdown()" class="bg-gray-500 hover:bg-gray-600 text-white py-2 px-6 rounded-lg shadow-md transition duration-300">
+            Download Options
+          </button>
+          <div id="downloadDropdownContent" class="dropdown-content mt-2">
+            <button onclick="downloadChartData()" class="bg-blue-500 hover:bg-blue-600 text-white py-2 px-6 rounded-lg shadow-md transition duration-300">Download Chart Data</button>
+            <button onclick="downloadChartImage()" class="bg-purple-500 hover:bg-purple-600 text-white py-2 px-6 rounded-lg shadow-md transition duration-300">Download Chart Image</button>
+          </div>
+        </div>
+      </div>
+      <div class="mt-8">
+        <canvas id="dropoutChart" class="w-full h-96"></canvas>
+      </div>
+    </div>
+
+    <!-- Contact Us Section -->
+    <div id="contact-section" class="bg-white rounded-2xl shadow-lg p-6 mt-8 hidden">
+      <h3 class="text-xl font-medium mb-4">Contact Us / Provide Feedback</h3>
+      <form id="feedback-form" onsubmit="submitFeedback(event)" class="space-y-4">
+        <div>
+          <label for="contact-name" class="block text-sm font-medium text-gray-700">Name</label>
+          <input type="text" id="contact-name" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+        </div>
+        <div>
+          <label for="contact-phone" class="block text-sm font-medium text-gray-700">Phone Number (Optional)</label>
+          <input type="tel" id="contact-phone" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+        </div>
+        <div>
+          <label for="contact-email" class="block text-sm font-medium text-gray-700">Email</label>
+          <input type="email" id="contact-email" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+        </div>
+        <div>
+          <label for="contact-address" class="block text-sm font-medium text-gray-700">Address (Optional)</label>
+          <textarea id="contact-address" rows="2" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"></textarea>
+        </div>
+        <div>
+          <label for="feedback-text" class="block text-sm font-medium text-gray-700">Your Feedback</label>
+          <textarea id="feedback-text" rows="4" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"></textarea>
+        </div>
+        <button type="submit" class="bg-green-500 hover:bg-green-600 text-white py-2 px-6 rounded-lg shadow-md transition duration-300">Submit Feedback</button>
+      </form>
+    </div>
+  </main>
+
+  <div id="message-box" class="fixed bottom-4 right-4 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg hidden">
+    <span id="message-text"></span>
+  </div>
+
+  <script>
+    let myChart = null;
+    let currentChartData = null; // To store data for download
+
+    const messageBox = document.getElementById('message-box');
+    const messageText = document.getElementById('message-text');
+
+    function showMessage(message, duration = 3000) {
+      messageText.textContent = message;
+      messageBox.classList.remove('hidden');
+      setTimeout(() => {
+        messageBox.classList.add('hidden');
+      }, duration);
+    }
+
+    function checkAuth() {
+      const role = localStorage.getItem('userRole');
+      if (!role) {
+        window.location.replace('./login.html');
+      }
+    }
+    window.onload = () => {
+      checkAuth();
+      // Default to showing analytics section on load
+      showSection('analytics'); 
+    };
+
+    function logout() {
+      localStorage.removeItem('userRole');
+      window.location.replace('./login.html');
+    }
+    
+    // Function to show/hide sections and update navigation button styles
+    function showSection(sectionId) {
+      // Hide all sections
+      document.getElementById('analytics-section').classList.add('hidden');
+      document.getElementById('contact-section').classList.add('hidden');
+
+      // Reset all nav button styles
+      document.getElementById('nav-analytics').classList.remove('bg-indigo-500', 'text-white');
+      document.getElementById('nav-analytics').classList.add('bg-gray-200', 'text-gray-800');
+      document.getElementById('nav-contact').classList.remove('bg-indigo-500', 'text-white');
+      document.getElementById('nav-contact').classList.add('bg-gray-200', 'text-gray-800');
+
+      // Show the selected section
+      document.getElementById(`${sectionId}-section`).classList.remove('hidden');
+      // Update selected nav button style
+      document.getElementById(`nav-${sectionId}`).classList.remove('bg-gray-200', 'text-gray-800');
+      document.getElementById(`nav-${sectionId}`).classList.add('bg-indigo-500', 'text-white');
+
+      // Fetch data specific to the section if needed
+      if (sectionId === 'analytics') {
+        loadChart();
+      }
+      // No specific data fetch needed for contact section on display
+    }
+
+    // Chart Functions
+    async function loadChart() {
+      const filter = document.getElementById('filter').value;
+      const valueCol = document.getElementById('value_col').value;
+      
+      try {
+        const res = await fetch(`http://localhost:5000/api/analytics?filter=${filter}&value_col=${valueCol}`);
+        if (!res.ok) {
+          throw new Error('Failed to fetch analytics data');
+        }
+        const data = await res.json();
+        currentChartData = data; // Store data for download
+
+        const labels = data.map(item => item.label);
+        const counts = data.map(item => item.count);
+  
+        const ctx = document.getElementById('dropoutChart').getContext('2d');
+        if (myChart) {
+          myChart.destroy();
+        }
+        myChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: `${valueCol.replace(/_/g, ' ')} by ${filter.replace(/_/g, ' ')}`,
+              data: counts,
+              backgroundColor: 'rgba(75, 192, 192, 0.8)',
+              borderColor: 'rgba(75, 192, 192, 1)',
+              borderWidth: 1
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                beginAtZero: true,
+                title: {
+                  display: true,
+                  text: 'Dropout Rate (%)'
+                }
+              },
+              x: {
+                title: {
+                  display: true,
+                  text: filter.replace(/_/g, ' ')
+                }
+              }
+            }
+          }
+        });
+      } catch (error) {
+        showMessage('Failed to load chart data. Please check the server connection and ensure the CSV file is present.');
+        console.error('Error loading chart:', error);
+      }
+    }
+
+    // Download Chart Data Function (CSV)
+    function downloadChartData() {
+      if (!currentChartData || currentChartData.length === 0) {
+        showMessage('No chart data available to download. Please load a chart first.');
+        return;
+      }
+
+      const header = 'Category,Dropout Count\n';
+      const csvRows = currentChartData.map(row => `${row.label},${row.count}`).join('\n');
+      const csvContent = header + csvRows;
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      if (link.download !== undefined) { // Feature detection for download attribute
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', 'dropout_analytics_data.csv'); // Changed filename
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } else {
+        showMessage('Your browser does not support downloading files directly. Please copy the data manually.');
+      }
+      // Hide dropdown after action
+      document.getElementById('downloadDropdownContent').classList.remove('show');
+      document.getElementById('downloadDropdownContent').style.display = 'none'; // Ensure display is set to none
+    }
+
+    // Download Chart Image Function (PNG)
+    function downloadChartImage() {
+      const chartCanvas = document.getElementById('dropoutChart');
+      if (!chartCanvas || !myChart) {
+        showMessage('No chart available to download as an image. Please load a chart first.');
+        return;
+      }
+
+      // Get the image data URL
+      const imageDataURL = chartCanvas.toDataURL('image/png');
+
+      // Create a temporary link element
+      const link = document.createElement('a');
+      link.href = imageDataURL;
+      link.download = 'dropout_chart.png'; // Suggested filename
+
+      // Programmatically click the link to trigger the download
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      // Hide dropdown after action
+      document.getElementById('downloadDropdownContent').classList.remove('show');
+      document.getElementById('downloadDropdownContent').style.display = 'none'; // Ensure display is set to none
+    }
+
+    // Toggle Dropdown Visibility
+    function toggleDropdown() {
+      const dropdownContent = document.getElementById('downloadDropdownContent');
+      if (dropdownContent.classList.contains('show')) {
+        dropdownContent.classList.remove('show');
+        // Delay setting display: none to allow fade-out transition
+        setTimeout(() => {
+          dropdownContent.style.display = 'none';
+        }, 300); // Match CSS transition duration
+      } else {
+        dropdownContent.style.display = 'block';
+        // Use a small timeout to ensure display:block is applied before opacity transition starts
+        setTimeout(() => {
+          dropdownContent.classList.add('show');
+        }, 10);
+      }
+    }
+
+    // Close the dropdown if the user clicks outside of it
+    window.onclick = function(event) {
+      if (!event.target.matches('.dropdown button')) {
+        const dropdownContent = document.getElementById('downloadDropdownContent');
+        if (dropdownContent.classList.contains('show')) {
+          dropdownContent.classList.remove('show');
+          setTimeout(() => {
+            dropdownContent.style.display = 'none';
+          }, 300); // Match CSS transition duration
+        }
+      }
+    }
+
+    // Submit Feedback Function
+    async function submitFeedback(event) {
+      event.preventDefault();
+      const name = document.getElementById('contact-name').value;
+      const phone_number = document.getElementById('contact-phone').value;
+      const email = document.getElementById('contact-email').value;
+      const address = document.getElementById('contact-address').value;
+      const feedback_text = document.getElementById('feedback-text').value;
+
+      try {
+        const res = await fetch('http://localhost:5000/api/feedback', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ name, phone_number, email, address, feedback_text })
+        });
+        const data = await res.json();
+        if (res.ok && data.status === 'success') {
+          showMessage(data.message);
+          document.getElementById('feedback-form').reset(); // Clear form
+        } else {
+          showMessage(data.message || 'Failed to submit feedback.');
+        }
+      } catch (error) {
+        showMessage('An error occurred while submitting feedback. Please try again later.');
+        console.error('Feedback submission error:', error);
+      }
+    }
+  </script>
+</body>
+</html>

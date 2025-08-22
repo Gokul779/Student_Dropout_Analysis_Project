@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .container {
+      max-width: 1000px; /* Adjusted for analytics-only view */
+    }
+    .modal {
+      background-color: rgba(0, 0, 0, 0.5);
+      display: flex; /* Use flexbox for centering */
+      align-items: center; /* Center vertically */
+      justify-content: center; /* Center horizontally */
+      position: fixed; /* Ensure it covers the whole screen */
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1000; /* Ensure it's on top of other content */
+    }
+    /* Removed .search-container, .search-input, .student-count-overlay as they are no longer needed */
+  </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+  <nav class="bg-white shadow-lg p-4">
+    <div class="container mx-auto flex justify-between items-center">
+      <h1 class="text-2xl font-bold text-indigo-600">Smart Education Admin</h1>
+      <button onclick="logout()" class="bg-red-500 hover:bg-red-600 text-white py-2 px-4 rounded-lg shadow-md transition duration-300">Logout</button>
+    </div>
+  </nav>
+
+  <main class="container mx-auto mt-8 p-4">
+    <h2 class="text-3xl font-semibold mb-6">Student Dropout Admin Dashboard</h2>
+
+    <!-- Navigation Box -->
+    <div class="bg-white rounded-2xl shadow-lg p-4 mb-8 flex justify-around space-x-4">
+      <button onclick="showSection('analytics')" class="flex-1 py-2 px-4 rounded-lg text-center font-medium transition duration-300 bg-indigo-500 text-white hover:bg-indigo-600" id="nav-analytics">Analytics</button>
+      <button onclick="showSection('feedback')" class="flex-1 py-2 px-4 rounded-lg text-center font-medium transition duration-300 bg-gray-200 text-gray-800 hover:bg-gray-300" id="nav-feedback">User Feedback</button>
+      <button onclick="showSection('users')" class="flex-1 py-2 px-4 rounded-lg text-center font-medium transition duration-300 bg-gray-200 text-gray-800 hover:bg-gray-300" id="nav-users">User Accounts</button>
+      <button onclick="showSection('support')" class="flex-1 py-2 px-4 rounded-lg text-center font-medium transition duration-300 bg-gray-200 text-gray-800 hover:bg-gray-300" id="nav-support">Support Requests</button>
+    </div>
+
+    <!-- Analytics Section -->
+    <div id="analytics-section" class="bg-white rounded-2xl shadow-lg p-6 mb-8">
+      <h3 class="text-xl font-medium mb-4">Dropout Analysis Charts</h3>
+      <div class="flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-4">
+        <label for="filter" class="text-gray-600">Group by:</label>
+        <select id="filter" class="flex-grow border border-gray-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="Year_wise">Year</option>
+          <option value="State_UT">State/UT</option>
+        </select>
+
+        <label for="value_col" class="text-gray-600">Show Dropout Rate For:</label>
+        <select id="value_col" class="flex-grow border border-gray-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="Primary_1_to_5_Total">Primary Total</option>
+          <option value="Primary_1_to_5_Girls">Primary Girls</option>
+          <option value="Primary_1_to_5_Boys">Primary Boys</option>
+          <option value="Upper_Primary_6_8_Total">Upper Primary Total</option>
+          <option value="Upper_Primary_6_8_Girls">Upper Primary Girls</option>
+          <option value="Upper_Primary_6_8_Boys">Upper Primary Boys</option>
+          <option value="Secondary_9_10_Total">Secondary Total</option>
+          <option value="Secondary_9_10_Girls">Secondary Girls</option>
+          <option value="Secondary_9_10_Boys">Secondary Boys</option>
+        </select>
+
+        <button onclick="loadChart()" class="bg-indigo-500 hover:bg-indigo-600 text-white py-2 px-6 rounded-lg shadow-md transition duration-300">Show Chart</button>
+      </div>
+      <div class="mt-8">
+        <canvas id="dropoutChart" class="w-full h-96"></canvas>
+      </div>
+    </div>
+
+    <!-- Feedback Management Section -->
+    <div id="feedback-section" class="bg-white rounded-2xl shadow-lg p-6 mt-8 hidden">
+      <h3 class="text-xl font-medium mb-4">User Feedback</h3>
+      <div class="mb-4">
+        <input type="text" id="feedback-search-input" onkeyup="filterFeedback()" placeholder="Search feedback..." class="w-full border border-gray-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 rounded-lg overflow-hidden">
+          <thead class="bg-gray-50">
+            <tr>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Phone</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Address</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Feedback</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Timestamp</th>
+              <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="feedback-table-body" class="bg-white divide-y divide-gray-200">
+            <!-- Feedback data will be populated here -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Users Section -->
+    <div id="users-section" class="bg-white rounded-2xl shadow-lg p-6 mt-8 hidden">
+      <h3 class="text-xl font-medium mb-4">User Accounts</h3>
+      <div class="mb-4">
+        <input type="text" id="user-search-input" onkeyup="filterUsers()" placeholder="Search users by username or role..." class="w-full border border-gray-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 rounded-lg overflow-hidden">
+          <thead class="bg-gray-50">
+            <tr>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Username</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last Login</th>
+              <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="users-table-body" class="bg-white divide-y divide-gray-200">
+            <!-- User data will be populated here -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Support Requests Section -->
+    <div id="support-section" class="bg-white rounded-2xl shadow-lg p-6 mt-8 hidden">
+      <h3 class="text-xl font-medium mb-4">Support Requests (Password Resets)</h3>
+      <div class="mb-4">
+        <input type="text" id="support-search-input" onkeyup="filterSupportRequests()" placeholder="Search support requests..." class="w-full border border-gray-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 rounded-lg overflow-hidden">
+          <thead class="bg-gray-50">
+            <tr>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Username</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+              <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Timestamp</th>
+              <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="support-table-body" class="bg-white divide-y divide-gray-200">
+            <!-- Support request data will be populated here -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <div id="message-box" class="fixed bottom-4 right-4 bg-gray-800 text-white px-6 py-3 rounded-lg shadow-lg hidden">
+    <span id="message-text"></span>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div id="change-password-modal" class="modal hidden">
+    <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-md mx-4">
+      <h3 class="text-xl font-bold mb-4">Change User Password</h3>
+      <form id="change-password-form" onsubmit="handleChangePasswordSubmit(event)" class="space-y-4">
+        <input type="hidden" id="user-id-change-password">
+        <div>
+          <label for="username-change-password" class="block text-sm font-medium text-gray-700">Username</label>
+          <input type="text" id="username-change-password" readonly class="mt-1 block w-full rounded-md border-gray-300 bg-gray-100 px-3 py-2">
+        </div>
+        <div>
+          <label for="new-password" class="block text-sm font-medium text-gray-700">New Password</label>
+          <input type="password" id="new-password" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-3 py-2">
+        </div>
+        <div>
+          <label for="confirm-new-password" class="block text-sm font-medium text-gray-700">Confirm New Password</label>
+          <input type="password" id="confirm-new-password" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-3 py-2">
+        </div>
+        <div class="flex justify-end space-x-4 mt-6">
+          <button type="button" onclick="hideChangePasswordModal()" class="bg-gray-300 hover:bg-gray-400 text-gray-800 py-2 px-4 rounded-lg shadow-md transition duration-300">Cancel</button>
+          <button type="submit" id="change-password-submit-btn" class="bg-indigo-500 hover:bg-indigo-600 text-white py-2 px-4 rounded-lg shadow-md transition duration-300">Change Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let myChart = null;
+    let allFeedbackRecords = []; // Store all feedback for filtering
+    let allUserRecords = []; // Store all users for filtering
+    let allSupportRequests = []; // Store all support requests for filtering
+
+    const messageBox = document.getElementById('message-box'); // Corrected ID
+    const messageText = document.getElementById('message-text');
+
+    function showMessage(message, duration = 3000) {
+      messageText.textContent = message;
+      messageBox.classList.remove('hidden');
+      setTimeout(() => {
+        messageBox.classList.add('hidden');
+      }, duration);
+    }
+
+    function checkAuth() {
+      const role = localStorage.getItem('userRole');
+      if (role !== 'admin') {
+        showMessage('Authentication required. Please navigate to login.html manually.', 5000);
+      }
+    }
+    window.onload = () => {
+      checkAuth();
+      // Default to showing analytics section on load
+      showSection('analytics'); 
+    };
+
+    function logout() {
+      localStorage.removeItem('userRole');
+      window.location.replace('./login.html');
+    }
+    
+    // Function to show/hide sections and update navigation button styles
+    function showSection(sectionId) {
+      // Hide all sections
+      document.getElementById('analytics-section').classList.add('hidden');
+      document.getElementById('feedback-section').classList.add('hidden');
+      document.getElementById('users-section').classList.add('hidden');
+      document.getElementById('support-section').classList.add('hidden'); // New section
+
+      // Reset all nav button styles
+      document.getElementById('nav-analytics').classList.remove('bg-indigo-500', 'text-white');
+      document.getElementById('nav-analytics').classList.add('bg-gray-200', 'text-gray-800');
+      document.getElementById('nav-feedback').classList.remove('bg-indigo-500', 'text-white');
+      document.getElementById('nav-feedback').classList.add('bg-gray-200', 'text-gray-800');
+      document.getElementById('nav-users').classList.remove('bg-indigo-500', 'text-white');
+      document.getElementById('nav-users').classList.add('bg-gray-200', 'text-gray-800');
+      document.getElementById('nav-support').classList.remove('bg-indigo-500', 'text-white'); // New nav button
+      document.getElementById('nav-support').classList.add('bg-gray-200', 'text-gray-800');
+
+      // Show the selected section
+      document.getElementById(`${sectionId}-section`).classList.remove('hidden');
+      // Update selected nav button style
+      document.getElementById(`nav-${sectionId}`).classList.remove('bg-gray-200', 'text-gray-800');
+      document.getElementById(`nav-${sectionId}`).classList.add('bg-indigo-500', 'text-white');
+
+      // Fetch data specific to the section if needed
+      if (sectionId === 'analytics') {
+        loadChart();
+      } else if (sectionId === 'feedback') {
+        fetchFeedback();
+      } else if (sectionId === 'users') {
+        fetchUsers();
+      } else if (sectionId === 'support') { // New section
+        fetchSupportRequests();
+      }
+    }
+
+    // Chart Functions
+    async function loadChart() {
+      const filter = document.getElementById('filter').value;
+      const valueCol = document.getElementById('value_col').value;
+      
+      try {
+        const res = await fetch(`http://localhost:5000/api/analytics?filter=${filter}&value_col=${valueCol}`);
+        if (!res.ok) {
+          throw new Error('Failed to fetch analytics data');
+        }
+        const data = await res.json();
+  
+        const labels = data.map(item => item.label);
+        const counts = data.map(item => item.count);
+  
+        const ctx = document.getElementById('dropoutChart').getContext('2d');
+        if (myChart) {
+          myChart.destroy();
+        }
+        myChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: `${valueCol.replace(/_/g, ' ')} by ${filter.replace(/_/g, ' ')}`,
+              data: counts,
+              backgroundColor: 'rgba(75, 192, 192, 0.8)',
+              borderColor: 'rgba(75, 192, 192, 1)',
+              borderWidth: 1
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                beginAtZero: true,
+                title: {
+                  display: true,
+                  text: 'Dropout Rate (%)'
+                }
+              },
+              x: {
+                title: {
+                  display: true,
+                  text: filter.replace(/_/g, ' ')
+                }
+              }
+            }
+          }
+        });
+      } catch (error) {
+        showMessage('Failed to load chart data. Please check the server connection and ensure the CSV file is present.');
+        console.error('Error loading chart:', error);
+      }
+    }
+
+    // Feedback Management Functions
+    async function fetchFeedback() {
+      try {
+        const res = await fetch('http://localhost:5000/api/feedback');
+        if (!res.ok) {
+          throw new Error('Failed to fetch feedback data');
+        }
+        allFeedbackRecords = await res.json(); // Store all feedback
+        renderFeedbackTable(allFeedbackRecords);
+      } catch (error) {
+        showMessage('Failed to load feedback data. Please check the server connection.');
+        console.error('Error fetching feedback:', error);
+      }
+    }
+
+    function renderFeedbackTable(feedbackRecords) {
+      const tableBody = document.getElementById('feedback-table-body');
+      tableBody.innerHTML = '';
+      feedbackRecords.forEach(record => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td class="px-6 py-4 whitespace-nowrap">${record.name}</td>
+          <td class="px-6 py-4 whitespace-nowrap">${record.email}</td>
+          <td class="px-6 py-4 whitespace-nowrap">${record.phone_number || 'N/A'}</td>
+          <td class="px-6 py-4 whitespace-nowrap">${record.address || 'N/A'}</td>
+          <td class="px-6 py-4 whitespace-normal">${record.feedback_text}</td>
+          <td class="px-6 py-4 whitespace-nowrap">${new Date(record.timestamp).toLocaleString()}</td>
+          <td class="px-6 py-4 whitespace-nowrap text-center">
+            <button onclick="respondToFeedback('${record.email}')" class="text-blue-600 hover:text-blue-900 transition duration-300 px-2 py-1 rounded-md">Respond</button>
+            <button onclick="ignoreFeedback(${record.id})" class="text-red-600 hover:text-red-900 ml-2 px-2 py-1 rounded-md">Ignore</button>
+          </td>
+        `;
+        tableBody.appendChild(row);
+      });
+    }
+
+    function filterFeedback() {
+      const query = document.getElementById('feedback-search-input').value.toLowerCase();
+      const filteredFeedback = allFeedbackRecords.filter(record => 
+        record.name.toLowerCase().includes(query) ||
+        record.email.toLowerCase().includes(query) ||
+        (record.feedback_text && record.feedback_text.toLowerCase().includes(query))
+      );
+      renderFeedbackTable(filteredFeedback);
+    }
+
+    function respondToFeedback(email) {
+      window.location.href = `mailto:${email}`;
+    }
+
+    async function ignoreFeedback(id) {
+      if (!confirm('Are you sure you want to ignore and delete this feedback?')) {
+        return;
+      }
+      try {
+        const res = await fetch(`http://localhost:5000/api/feedback/${id}`, {
+          method: 'DELETE'
+        });
+        const data = await res.json();
+        if (res.ok && data.status === 'success') {
+          showMessage(data.message);
+          fetchFeedback(); // Refresh table
+        } else {
+          showMessage(data.message || 'Failed to ignore feedback.');
+        }
+      } catch (error) {
+        showMessage('An error occurred while ignoring feedback.');
+        console.error('Ignore feedback error:', error);
+      }
+    }
+
+    // Users Management Functions
+    async function fetchUsers() {
+      try {
+        const res = await fetch('http://localhost:5000/api/users');
+        if (!res.ok) {
+          throw new Error('Failed to fetch user data');
+        }
+        allUserRecords = await res.json(); // Store all users
+        renderUsersTable(allUserRecords);
+      } catch (error) {
+        showMessage('Failed to load user data. Please check the server connection.');
+        console.error('Error fetching users:', error);
+      }
+    }
+
+    function renderUsersTable(userRecords) {
+      const tableBody = document.getElementById('users-table-body');
+      tableBody.innerHTML = '';
+      userRecords.forEach(record => {
+        const row = document.createElement('tr');
+        const lastLogin = record.last_login ? new Date(record.last_login).toLocaleString() : 'Never';
+        row.innerHTML = `
+          <td class="px-6 py-4 whitespace-nowrap">${record.username}</td>
+          <td class="px-6 py-4 whitespace-nowrap">${record.name}</td>
+          <td class="px-6 py-4 whitespace-nowrap">${record.email}</td>
+          <td class="px-6 py-4 whitespace-nowrap">${record.role}</td>
+          <td class="px-6 py-4 whitespace-nowrap">${lastLogin}</td>
+          <td class="px-6 py-4 whitespace-nowrap text-center">
+            <button onclick="showChangePasswordModal(${record.id}, '${record.username}')" class="text-blue-600 hover:text-blue-900 transition duration-300 px-2 py-1 rounded-md">Change Password</button>
+            <button onclick="deleteUser(${record.id})" class="text-red-600 hover:text-red-900 ml-2 px-2 py-1 rounded-md">Delete</button>
+          </td>
+        `;
+        tableBody.appendChild(row);
+      });
+    }
+
+    function filterUsers() {
+      const query = document.getElementById('user-search-input').value.toLowerCase();
+      const filteredUsers = allUserRecords.filter(record => 
+        record.username.toLowerCase().includes(query) ||
+        record.name.toLowerCase().includes(query) ||
+        record.email.toLowerCase().includes(query) ||
+        record.role.toLowerCase().includes(query)
+      );
+      renderUsersTable(filteredUsers);
+    }
+
+    async function deleteUser(userId) {
+      if (!confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
+        return;
+      }
+      try {
+        const res = await fetch(`http://localhost:5000/api/users/${userId}`, {
+          method: 'DELETE'
+        });
+        const data = await res.json();
+        if (res.ok && data.status === 'success') {
+          showMessage(data.message);
+          fetchUsers(); // Refresh table
+        } else {
+          showMessage(data.message || 'Failed to delete user.');
+        }
+      } catch (error) {
+        showMessage('An error occurred while deleting user.');
+        console.error('Delete user error:', error);
+      }
+    }
+
+    function showChangePasswordModal(userId, username) {
+      document.getElementById('user-id-change-password').value = userId;
+      document.getElementById('username-change-password').value = username;
+      document.getElementById('new-password').value = '';
+      document.getElementById('confirm-new-password').value = '';
+      document.getElementById('change-password-submit-btn').textContent = 'Change Password'; // Reset button text
+      document.getElementById('change-password-modal').classList.remove('hidden');
+    }
+
+    function hideChangePasswordModal() {
+      document.getElementById('change-password-modal').classList.add('hidden');
+    }
+
+    async function handleChangePasswordSubmit(event) {
+      event.preventDefault();
+      const userId = document.getElementById('user-id-change-password').value;
+      const newPassword = document.getElementById('new-password').value;
+      const confirmNewPassword = document.getElementById('confirm-new-password').value;
+      const submitButton = document.getElementById('change-password-submit-btn');
+
+      if (submitButton.textContent === 'Change Password') {
+        // First click: change button text to Confirm
+        submitButton.textContent = 'Confirm';
+        return; // Wait for second click
+      }
+
+      // Second click: proceed with password change
+      if (newPassword !== confirmNewPassword) {
+        showMessage('New password and confirm password do not match.');
+        submitButton.textContent = 'Change Password'; // Reset button text
+        return;
+      }
+      if (newPassword.length < 6) { // Basic password length validation
+        showMessage('Password must be at least 6 characters long.');
+        submitButton.textContent = 'Change Password'; // Reset button text
+        return;
+      }
+
+      try {
+        const res = await fetch(`http://localhost:5000/api/users/${userId}/change_password`, {
+          method: 'PUT',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ new_password: newPassword })
+        });
+        const data = await res.json();
+        if (res.ok && data.status === 'success') {
+          showMessage(data.message); // Show success message
+          hideChangePasswordModal();
+          fetchUsers(); // Refresh table
+        } else {
+          showMessage(data.message || 'Failed to change password.');
+        }
+      } catch (error) {
+        showMessage('An error occurred while changing password.');
+        console.error('Change password error:', error);
+      } finally {
+        submitButton.textContent = 'Change Password'; // Always reset button text
+      }
+    }
+
+    // Support Requests Management Functions
+    async function fetchSupportRequests() {
+      try {
+        const res = await fetch('http://localhost:5000/api/support_requests');
+        if (!res.ok) {
+          throw new Error('Failed to fetch support requests data');
+        }
+        allSupportRequests = await res.json(); // Store all requests
+        renderSupportRequestsTable(allSupportRequests);
+      } catch (error) {
+        showMessage('Failed to load support requests data. Please check the server connection.');
+        console.error('Error fetching support requests:', error);
+      }
+    }
+
+    function renderSupportRequestsTable(requests) {
+      const tableBody = document.getElementById('support-table-body');
+      tableBody.innerHTML = '';
+      requests.forEach(record => {
+        const row = document.createElement('tr');
+        const statusColorClass = record.status === 'pending' ? 'text-red-600 font-semibold' : 'text-gray-600';
+        row.innerHTML = `
+          <td class="px-6 py-4 whitespace-nowrap">${record.name}</td>
+          <td class="px-6 py-4 whitespace-nowrap">${record.username}</td>
+          <td class="px-6 py-4 whitespace-nowrap">${record.email}</td>
+          <td class="px-6 py-4 whitespace-nowrap">${record.request_type}</td>
+          <td class="px-6 py-4 whitespace-nowrap ${statusColorClass}">${record.status}</td>
+          <td class="px-6 py-4 whitespace-nowrap">${new Date(record.timestamp).toLocaleString()}</td>
+          <td class="px-6 py-4 whitespace-nowrap text-center">
+            <button onclick="adminResetPasswordFromRequest(${record.id})" class="text-blue-600 hover:text-blue-900 transition duration-300 px-2 py-1 rounded-md">Reset Password</button>
+            ${record.status === 'resolved' ? `<button onclick="adminDeleteResolvedRequest(${record.id})" class="text-red-600 hover:text-red-900 ml-2 px-2 py-1 rounded-md">Delete</button>` : ''}
+          </td>
+        `;
+        tableBody.appendChild(row);
+      });
+    }
+
+    function filterSupportRequests() {
+      const query = document.getElementById('support-search-input').value.toLowerCase();
+      const filteredRequests = allSupportRequests.filter(record => 
+        record.name.toLowerCase().includes(query) ||
+        record.username.toLowerCase().includes(query) ||
+        record.email.toLowerCase().includes(query) ||
+        record.request_type.toLowerCase().includes(query) ||
+        record.status.toLowerCase().includes(query)
+      );
+      // Sort: pending first, then resolved
+      filteredRequests.sort((a, b) => {
+        if (a.status === 'pending' && b.status !== 'pending') return -1;
+        if (a.status !== 'pending' && b.status === 'pending') return 1;
+        return 0; // Keep original order if both are same status
+      });
+      renderSupportRequestsTable(filteredRequests);
+    }
+
+    async function adminResetPasswordFromRequest(requestId) {
+      if (!confirm('Are you sure you want to reset the password for this user? A new password will be generated and simulated to be sent via email. This request will be deleted upon success.')) {
+        return;
+      }
+      try {
+        const res = await fetch(`http://localhost:5000/api/support_requests/${requestId}/reset_password`, {
+          method: 'POST'
+        });
+        const data = await res.json();
+        if (res.ok && data.status === 'success') {
+          showMessage(data.message, 5000);
+          // Automatically delete the request after successful reset
+          adminDeleteResolvedRequest(requestId); // Call the delete function
+        } else {
+          showMessage(data.message || 'Failed to reset password.');
+        }
+      } catch (error) {
+        showMessage('An error occurred while resetting password.');
+        console.error('Reset password from request error:', error);
+      }
+    }
+
+    async function adminDeleteResolvedRequest(requestId) {
+      if (!confirm('Are you sure you want to delete this resolved support request?')) {
+        return;
+      }
+      try {
+        const res = await fetch(`http://localhost:5000/api/support_requests/${requestId}/respond`, { // This endpoint deletes the request
+          method: 'DELETE'
+        });
+        const data = await res.json();
+        if (res.ok && data.status === 'success') {
+          showMessage(data.message);
+          fetchSupportRequests(); // Refresh table
+          fetchUsers(); // Refresh users table in case of password change
+        } else {
+          showMessage(data.message || 'Failed to delete resolved request.');
+        }
+      } catch (error) {
+        showMessage('An error occurred while deleting resolved request.');
+        console.error('Delete resolved request error:', error);
+      }
+    }
+  </script>
+</body>
+</html>
